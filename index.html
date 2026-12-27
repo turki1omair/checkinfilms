@@ -434,15 +434,16 @@ footer{padding:36px 0 50px;text-align:center;font-size:14px;color:var(--muted)}
 <script>
 // Visitor notifications. Hidden until tested: opens with ?notify only. To launch, delete the SHOW check.
 (async () => {
-  const SHOW = new URLSearchParams(location.search).has('notify');
+  const q = new URLSearchParams(location.search), SHOW = q.has('notify'), ME = q.get('notify') === 'me';
   if (!SHOW) return;
   const API = 'https://push.checkin-films.com', $ = i => document.getElementById(i), box = $('push'), btn = $('pushBtn'), note = $('pushNote');
   const ios = /iPhone|iPad/.test(navigator.userAgent), can = 'serviceWorker' in navigator && 'PushManager' in window;
   if (!can && !ios) return;
   box.hidden = false; box.scrollIntoView({ block: 'center' });
   if (!can) { btn.onclick = () => note.textContent = 'في الآيفون: اضغط زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية»، وافتح الموقع من الأيقونة واضغط الزر من هناك.'; return; }
-  const post = (p, endpoint) => fetch(API + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint }) }).then(r => { if (!r.ok) throw Error(p + ' ' + r.status); });
-  const label = on => btn.textContent = on ? '🔕 أوقف الإشعارات' : '🔔 نبّهني بالعروض والجديد';
+  const post = (p, endpoint) => fetch(API + p, { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint }) }).then(r => { if (!r.ok) throw Error(p + ' ' + r.status); return r.json(); });
+  const label = on => btn.textContent = on ? '🔕 أوقف الإشعارات' : ME ? '🔔 نبّهني إذا أحد رد علي' : '🔔 نبّهني بالعروض والجديد';
+  if (ME) note.textContent = 'لجوالك أنت: يوصلك إشعار إذا أحد رد على إيميلك.';
   try {
     const reg = await navigator.serviceWorker.register('/sw.js');
     const now = await reg.pushManager.getSubscription();
@@ -460,8 +461,8 @@ footer{padding:36px 0 50px;text-align:center;font-size:14px;color:var(--muted)}
         const slow = p => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new DOMException('timed out', 'TimeoutError')), 20000))]);
         const join = async () => { await slow(navigator.serviceWorker.ready); return slow(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw })); };
         const sub = await join().catch(async e => { console.warn(e); await new Promise(r => setTimeout(r, 1500)); return join(); });
-        try { await post('/subscribe', sub.endpoint); } catch (e) { await sub.unsubscribe(); throw e; }
-        label(true); note.textContent = 'تم. بيوصلك إشعار إذا عندنا جديد.';
+        let r; try { r = await post('/subscribe', sub.endpoint); } catch (e) { await sub.unsubscribe(); throw e; }
+        label(true); note.textContent = !ME ? 'تم. بيوصلك إشعار إذا عندنا جديد.' : r.mine ? 'تم. جوالك مسجّل، وبيوصلك إشعار إذا أحد رد عليك.' : 'تسجّل كزائر مو كجوالك. افتح push.checkin-films.com من نفس المتصفح أول.';
       } catch (e) {
         console.error(e); fetch(API + '/latest?err=' + encodeURIComponent((e.name + ': ' + e.message).slice(0, 120))).catch(() => {});
         note.textContent = 'ما ضبطت. جرّب على بيانات الجوال بدل الواي فاي. (' + e.name + ')';
