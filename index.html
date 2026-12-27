@@ -3,6 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+// Turki's phone only: his one-time link (#work=<id>&<email>) makes the installed app open his private dashboard. The id stays on the phone; only its hash is here.
+(async () => {
+  const go = w => location.replace('https://script.google.com/macros/s/' + w.id + '/exec?authuser=' + encodeURIComponent(w.as));
+  try {
+    const m = location.hash.match(/^#work=([\w-]+)&(.+)$/);
+    if (m) {
+      const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(m[1])))].map(b => b.toString(16).padStart(2, '0')).join('');
+      if (h !== '125868b0120ff512efdf4dcb2397dbd34d4fbc15036198a9d8d41e4d2b2429a7') return;
+      const w = { id: m[1], as: decodeURIComponent(m[2]) };
+      localStorage.setItem('cf-work', JSON.stringify(w)); go(w);
+    } else if (matchMedia('(display-mode: standalone)').matches && !location.search) {
+      const w = JSON.parse(localStorage.getItem('cf-work')); if (w) go(w);
+    }
+  } catch {}
+})();
+</script>
 <title>Check-in Films by Turki | فيديو ترويجي لعقارك</title>
 <meta name="claude:search" content="صفحة هبوط عربية مرحة بحدود سوداء وظلال صلبة لأصحاب الفنادق والشقق والشاليهات والاستراحات وكل أنواع العقارات: ستوريز لأعمالنا، مقارنة تسحبها داخل قوس ملون بين الصورة الأصلية وبعد الحركة، جرسون يرفع الغطا وتطلع الخدمات، أعمال، باقات، وفحص إعلان مجاني.">
 <meta name="description" content="فيديو ترويجي وتحسين صور لعقارك من صورك الحالية، بدون تصوير: فنادق وشقق وشاليهات واستراحات وكل أنواع العقارات. وفحص مجاني لإعلانك.">
