@@ -27,7 +27,10 @@
   $('again').onclick = () => location.reload();
   try {
     const m = location.hash.match(/^#new=([\w-]+)$/);
-    if (m) { localStorage.setItem(KEY, await post(m[1], 'claim')); history.replaceState(null, '', '/work/'); }
+    if (m) {   // a used link on a phone that already has its key just opens
+      try { localStorage.setItem(KEY, await post(m[1], 'claim')); } catch (e) { if (!localStorage.getItem(KEY)) throw e; }
+      history.replaceState(null, '', '/work/');
+    }
     if (!localStorage.getItem(KEY)) { location.replace('/'); return; }
     const html = await post(localStorage.getItem(KEY), 'page');
     window.google = { script: { run: run() } };
