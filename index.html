@@ -335,6 +335,7 @@ footer{padding:36px 0 50px;text-align:center;font-size:14px;color:var(--muted)}
   <h2>جاهز تخلّي مكانك يبيع نفسه؟</h2>
   <p class="sub" style="margin:0 auto 22px">أرسل لي رابط مكانك، وأرد عليك اليوم.</p>
   <a class="btn go" href="https://wa.me/966550393999?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%A3%D8%A8%D8%BA%D9%89%20%D9%81%D9%8A%D8%AF%D9%8A%D9%88%20%D9%84%D9%85%D9%83%D8%A7%D9%86%D9%8A" target="_blank" rel="noopener">تواصل على واتساب</a>
+  <div id="push" hidden style="margin-top:26px"><button class="btn yl" type="button" id="pushBtn">🔔 نبّهني بالعروض والجديد</button><p class="note" id="pushNote" role="status" style="margin:12px 0 0">إشعارات قليلة، وتوقفها متى تبي من نفس الزر.</p></div>
  </div>
 </div></section>
 </main>
@@ -429,6 +430,40 @@ footer{padding:36px 0 50px;text-align:center;font-size:14px;color:var(--muted)}
      viewer.addEventListener('close', () => vv.pause());
      document.getElementById('vclose').addEventListener('click', () => viewer.close());
      document.addEventListener('click', e => { const t = e.target.closest('[data-story]'); if (t) { viewer.showModal(); show(+t.dataset.story); } });
+</script>
+<script>
+// Visitor notifications. Hidden until tested: opens with ?notify only. To launch, delete the SHOW check.
+(async () => {
+  const SHOW = new URLSearchParams(location.search).has('notify');
+  if (!SHOW) return;
+  const API = 'https://push.checkin-films.com', $ = i => document.getElementById(i), box = $('push'), btn = $('pushBtn'), note = $('pushNote');
+  const ios = /iPhone|iPad/.test(navigator.userAgent), can = 'serviceWorker' in navigator && 'PushManager' in window;
+  if (!can && !ios) return;
+  box.hidden = false; box.scrollIntoView({ block: 'center' });
+  if (!can) { btn.onclick = () => note.textContent = 'في الآيفون: اضغط زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية»، وافتح الموقع من الأيقونة واضغط الزر من هناك.'; return; }
+  const post = (p, endpoint) => fetch(API + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint }) }).then(r => { if (!r.ok) throw Error(p + ' ' + r.status); });
+  const label = on => btn.textContent = on ? '🔕 أوقف الإشعارات' : '🔔 نبّهني بالعروض والجديد';
+  try {
+    const reg = await navigator.serviceWorker.register('/sw.js');
+    const now = await reg.pushManager.getSubscription();
+    label(now);
+    if (now) post('/subscribe', now.endpoint).catch(() => {});
+    btn.onclick = async () => {
+      btn.disabled = true;
+      try {
+        const old = await reg.pushManager.getSubscription();
+        if (old) { await post('/unsubscribe', old.endpoint); await old.unsubscribe(); label(false); note.textContent = 'وقفناها. ما راح يوصلك شي.'; return; }
+        if (await Notification.requestPermission() !== 'granted') { note.textContent = 'الإشعارات مقفلة لهذا الموقع. افتحها من إعدادات الموقع في المتصفح وجرّب مرة ثانية.'; return; }
+        const { key } = await (await fetch(API + '/key')).json();
+        await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+        try { await post('/subscribe', sub.endpoint); } catch (e) { await sub.unsubscribe(); throw e; }
+        label(true); note.textContent = 'تم. بيوصلك إشعار إذا عندنا جديد.';
+      } catch (e) { console.error(e); note.textContent = 'ما ضبطت. تأكد من النت وجرّب مرة ثانية.'; }
+      finally { btn.disabled = false; }
+    };
+  } catch (e) { console.error(e); box.hidden = true; }
+})();
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
