@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Check-in Films</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#FFE14D">
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;box-sizing:border-box;background:#FAF7F0;color:#111;font:700 18px/1.7 Tahoma,Arial,sans-serif;text-align:center}button{font:inherit;padding:10px 22px;border:3px solid #111;border-radius:12px;background:#FFE14D}</style>
+</head>
+<body>
+<p id="say" role="status">نفتح لوحتك…</p>
+<button id="again" hidden>جرّب مرة ثانية</button>
+<script>
+// Door only: the dashboard itself and its data come from Turki's Google account, after his phone's key is checked there.
+(async () => {
+  const API = 'https://script.google.com/macros/s/AKfycbxYGAmEZwNaHshQCwa8qjoqIcA75ERdwA6b930xfSDp9gu9iN9p7W6waohiD1hnCSt-7w/exec', KEY = 'cf-work', $ = id => document.getElementById(id);
+  if (top !== self) return;
+  const post = async (key, fn, args) => {   // no cookies: Google breaks when the browser holds several accounts
+    const r = await (await fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify({ key, fn, args }) })).json();
+    if (r.e === 'key') { if (fn !== 'claim') localStorage.removeItem(KEY); throw new Error('هذا الرابط أو المفتاح انتهى. اطلب رابط جديد.'); }
+    if (r.e) throw new Error(r.e); return r.v;
+  };
+  const run = (ok, no) => new Proxy({}, { get: (_, k) => k === 'withSuccessHandler' ? f => run(f, no) : k === 'withFailureHandler' ? f => run(ok, f) : (...a) => { post(localStorage.getItem(KEY), k, a).then(ok, no); } });
+  $('again').onclick = () => location.reload();
+  try {
+    const m = location.hash.match(/^#new=([\w-]+)$/);
+    if (m) { localStorage.setItem(KEY, await post(m[1], 'claim')); history.replaceState(null, '', '/work/'); }
+    if (!localStorage.getItem(KEY)) { location.replace('/'); return; }
+    const html = await post(localStorage.getItem(KEY), 'page');
+    window.google = { script: { run: run() } };
+    document.open(); document.write(html.replace('<meta charset="utf-8">', '$&<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Check-in Films</title><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#FFE14D">')); document.close();
+  } catch (e) { $('say').textContent = e instanceof TypeError || e instanceof SyntaxError ? 'ما وصلنا للوحتك. تأكد من النت.' : e.message; $('again').hidden = false; }
+})();
+</script>
+</body>
+</html>
