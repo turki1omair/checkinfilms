@@ -454,12 +454,18 @@ footer{padding:36px 0 50px;text-align:center;font-size:14px;color:var(--muted)}
         const old = await reg.pushManager.getSubscription();
         if (old) { await post('/unsubscribe', old.endpoint); await old.unsubscribe(); label(false); note.textContent = 'وقفناها. ما راح يوصلك شي.'; return; }
         if (await Notification.requestPermission() !== 'granted') { note.textContent = 'الإشعارات مقفلة لهذا الموقع. افتحها من إعدادات الموقع في المتصفح وجرّب مرة ثانية.'; return; }
-        const { key } = await (await fetch(API + '/key')).json();
-        await navigator.serviceWorker.ready;
-        const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+        note.textContent = 'لحظة، نسجّل جهازك...';
+        const { key } = await (await fetch(API + '/key')).json(), raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+        // Phones sometimes fail or hang on the first registration, so give each try 20 s and try twice.
+        const slow = p => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new DOMException('timed out', 'TimeoutError')), 20000))]);
+        const join = async () => { await slow(navigator.serviceWorker.ready); return slow(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw })); };
+        const sub = await join().catch(async e => { console.warn(e); await new Promise(r => setTimeout(r, 1500)); return join(); });
         try { await post('/subscribe', sub.endpoint); } catch (e) { await sub.unsubscribe(); throw e; }
         label(true); note.textContent = 'تم. بيوصلك إشعار إذا عندنا جديد.';
-      } catch (e) { console.error(e); note.textContent = 'ما ضبطت. تأكد من النت وجرّب مرة ثانية.'; }
+      } catch (e) {
+        console.error(e); fetch(API + '/latest?err=' + encodeURIComponent((e.name + ': ' + e.message).slice(0, 120))).catch(() => {});
+        note.textContent = 'ما ضبطت. جرّب على بيانات الجوال بدل الواي فاي. (' + e.name + ')';
+      }
       finally { btn.disabled = false; }
     };
   } catch (e) { console.error(e); box.hidden = true; }
