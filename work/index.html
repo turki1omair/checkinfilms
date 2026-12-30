@@ -34,7 +34,7 @@
     if (!localStorage.getItem(KEY)) { location.replace('/'); return; }
     const html = await post(localStorage.getItem(KEY), 'page');
     window.google = { script: { run: run() } };
-    document.open(); document.write(html.replace('<meta charset="utf-8">', '$&<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Check-in Films</title><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#FFE14D">')); document.close();
+    document.open(); document.write(html.replace('<meta charset="utf-8">', '$&<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Check-in Films</title><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#FFE14D"><style>.sw{display:inline-flex;border:3px solid #111;border-radius:.8rem;overflow:hidden;background:#fff;font:700 .9rem/1 Tajawal,Tahoma,sans-serif}.sw a{padding:0 .75rem;min-height:44px;display:grid;place-items:center;color:#111;text-decoration:none}.sw [aria-current]{background:#FFE14D}.top b{white-space:nowrap}.top .sw{margin-inline-start:auto}.top .sw a{padding:0 .55rem}</style>').replace('</div></header>', '<nav class="sw" aria-label="التبديل بين الموقع والإدارة"><a href="/?site">الموقع</a><a href="/work/" aria-current="page">الإدارة</a></nav></div></header>')); document.close();
   } catch (e) { $('say').textContent = e instanceof TypeError || e instanceof SyntaxError ? 'ما وصلنا للوحتك. تأكد من النت.' : e.message; $('again').hidden = false; }
 })();
 </script>
