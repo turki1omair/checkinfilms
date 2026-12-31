@@ -363,7 +363,7 @@ footer{padding:36px 0 50px;text-align:center;font-size:14px;color:var(--muted)}
  const h = band.map(t => t === '✦' ? '<b>✦</b>' : `<span>${t}</span>`).join('');
  document.getElementById('band').innerHTML = h + h;
 
- const work = [['golden-ship', 'فندق السفينة الذهبية'], ['aw-hotel', 'AW Hotel الرياض'], ['ramada-king-fahd', 'رمادا طريق الملك فهد'], ['doubletree-muroj', 'دبل تري المروج'], ['sofitel-riyadh', 'سوفيتيل الرياض']];
+ const work = [['marsa-malaz', 'مرسى ملاذ كمبينسكي، الدوحة · عمل تجريبي'], ['golden-ship', 'فندق السفينة الذهبية'], ['aw-hotel', 'AW Hotel الرياض'], ['ramada-king-fahd', 'رمادا طريق الملك فهد'], ['doubletree-muroj', 'دبل تري المروج'], ['sofitel-riyadh', 'سوفيتيل الرياض']];
  document.getElementById('workGrid').innerHTML = work.map(([f, n]) => `<div class="card tile rv"><video src="media/work/${f}.mp4" poster="media/work/${f}.jpg" controls muted playsinline preload="none"></video><p>${n}</p></div>`).join('')
   + '<div class="card tile rv"><video src="media/reel.mp4" poster="media/reel-poster.jpg" controls muted playsinline preload="none"></video><p>نُزل تراثي · الدرعية</p></div>';
 
@@ -412,7 +412,7 @@ footer{padding:36px 0 50px;text-align:center;font-size:14px;color:var(--muted)}
       addEventListener('scroll', upd, {passive: true}); vid.addEventListener('loadedmetadata', upd); vid.addEventListener('canplay', upd); upd();
      }
  // stories + full-screen viewer
-     const W = [['golden-ship', 'السفينة الذهبية'], ['aw-hotel', 'AW Hotel'], ['ramada-king-fahd', 'رمادا'], ['doubletree-muroj', 'دبل تري'], ['sofitel-riyadh', 'سوفيتيل'], ['reel', 'نُزل الدرعية']];
+     const W = [['marsa-malaz', 'كمبينسكي · تجريبي'], ['golden-ship', 'السفينة الذهبية'], ['aw-hotel', 'AW Hotel'], ['ramada-king-fahd', 'رمادا'], ['doubletree-muroj', 'دبل تري'], ['sofitel-riyadh', 'سوفيتيل'], ['reel', 'نُزل الدرعية']];
      const src = f => f === 'reel' ? ['media/reel.mp4', 'media/reel-poster.jpg'] : [`media/work/${f}.mp4`, `media/work/${f}.jpg`];
      document.getElementById('stories').innerHTML = W.map(([f, n], i) => `<button class="story" type="button" data-story="${i}"><span class="ring"><img src="${src(f)[1]}" alt=""></span>${n}</button>`).join('');
      const viewer = document.getElementById('viewer'), vv = document.getElementById('vvid');
